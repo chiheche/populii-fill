@@ -1,0 +1,1 @@
+javascript:(()=>{fetch('https://raw.githubusercontent.com/chiheche/populii-fill/main/fill.js?t='+Date.now()).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(t=>(0,eval)(t)).catch(e=>alert('Fill load failed: '+e))})()
