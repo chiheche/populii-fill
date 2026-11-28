@@ -34,6 +34,7 @@ const flr=f=>(f==='G'?'G':ord(f))+' Floor';
 const bAddr=(k,f,t)=>{const b=BLD[k];return {...BASE,subdistrict:b.sub,streetname:[f?flr(f):'',t?'Tower '+t:'',b.street].filter(Boolean).join(', '),housenumber:b.house};};
 const norm=s=>(s||'').replace(/^\s*\d+\.\s*/,'').toLowerCase().replace(/[^a-z]/g,'');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const waitFor=async(fn,max,step)=>{step=step||60;for(let t=0;t<max;t+=step){try{const v=fn();if(v)return v;}catch(e){}await sleep(step);}try{return fn();}catch(e){return null;}};
 const after=(a,b)=>!!(a.compareDocumentPosition(b)&4);
 const set=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})));};
 const tap=el=>{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(n=>el.dispatchEvent(new MouseEvent(n,{bubbles:true,cancelable:true,view:window})));};
@@ -270,12 +271,12 @@ const nextBtn=()=>[...document.querySelectorAll('button,a')].find(e=>/^(next|rev
 const pageSig=()=>['poiname','streetname','openinghours','phonenumber'].map(k=>label(k)?1:0).join('')+':'+document.querySelectorAll('input,textarea').length;
 let flowing=false;
 async function inactiveFlow(){if(flowing)return;flowing=true;try{for(let st=0;st<6;st++){
-if(isAskNew()){const no=[...document.querySelectorAll('button,[role=button],label')].find(e=>/^no$/i.test(e.textContent.trim())&&!e.closest(OURS));if(!no){toast('Stopped — “No” button not found');return;}tap(no);await sleep(400);
-const nx=nextBtn();if(!nx){toast('Tapped No — tap Continue yourself');return;}const g2=pageSig();tap(nx);let mv2=false;for(let i=0;i<20;i++){await sleep(200);if(isReview()||!isAskNew()){mv2=true;break;}}
-if(!mv2){toast('Stopped — Continue did not move');return;}await sleep(300);continue;}if(isReview()){toast('Review page — check everything, then tap Submit yourself');return;}
-await fill();await sleep(500);const nx=nextBtn();if(!nx)return;
-const g=pageSig();tap(nx);let mv=false;for(let i=0;i<20;i++){await sleep(200);if(pageSig()!==g||isReview()||isAskNew()){mv=true;break;}}
-if(!mv){toast('Stopped — Next did not continue (check required fields)');return;}await sleep(300);}}finally{flowing=false;}}
+if(isAskNew()){const no=[...document.querySelectorAll('button,[role=button],label')].find(e=>/^no$/i.test(e.textContent.trim())&&!e.closest(OURS));if(!no){toast('Stopped — “No” button not found');return;}tap(no);
+const nx=await waitFor(nextBtn,1200,60);if(!nx){toast('Tapped No — tap Continue yourself');return;}await sleep(120);tap(nx);const mv2=await waitFor(()=>isReview()||!isAskNew(),4000,80);
+if(!mv2){toast('Stopped — Continue did not move');return;}await sleep(150);continue;}if(isReview()){toast('Review page — check everything, then tap Submit yourself');return;}
+await fill();await sleep(150);const nx=await waitFor(nextBtn,1500,60);if(!nx)return;
+const g=pageSig();tap(nx);const mv=await waitFor(()=>pageSig()!==g||isReview()||isAskNew(),4000,80);
+if(!mv){toast('Stopped — Next did not continue (check required fields)');return;}await sleep(150);}}finally{flowing=false;}}
 const LKEY='fillLast';const getLast=()=>{try{const L=JSON.parse(localStorage.getItem(LKEY));if(L&&((L.t==='b'&&!BLD[L.k])||(L.t==='r'&&!ROADS[L.n])))return null;return L;}catch(e){return null;}};const setLast=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o));}catch(e){}};
 const sideOf=sub=>({'Thung Phaya Thai':'E','Thanon Phetchaburi':'S'})[sub]||'';
 const lastText=L=>!L?'':'↻ '+(L.t==='b'?L.k+(L.f?' · '+(L.f==='G'?'G':L.f)+'F':'')+(L.tw?' · '+L.tw:''):L.n+(L.soi?' · Soi '+L.soi:'')+(sideOf(L.sub)?' · '+sideOf(L.sub):''));
@@ -394,6 +395,9 @@ const hasName=!!label('poiname'),hasAddr=isAddr()&&v==='r'&&(r[3]||r[5]||r[6]||r
 if((v==='r'||v==='f')&&((hasName&&(en||th))||hasAddr))mb('\u26a1 Auto fill',()=>{const m={};if(hasName){if(en)m.poiname=en;if(th)m.transliteration=th;}if(hasAddr){m.streetname=[r[4]?flr(r[4]):'',r[3],r[6],r[7]||'Phetchaburi Road'].filter(Boolean).join(', ');m.housenumber=r[5]||'';Object.assign(m,{province:BASE.province,city:BASE.city,district:BASE.district,subdistrict:BASE.subdistrict,postalcode:BASE.postalcode});}fillAddr(m,'AI');if(r[10])setTimeout(()=>toast('Category (AI): '+r[10]),1500);});
 if(r[8]||r[9])mb('Names',()=>toast('EN: '+(r[8]||'-')+'\nTH: '+(r[9]||'-')+(r[10]?'\nCat: '+r[10]:'')));
 mb('\u00d7',()=>{bar.remove();aiLast=key;});bar.appendChild(row);}
+function stackTop(){const els=[...document.body.children].filter(e=>e.tagName==='DIV'&&!/^(pasteBox|statBox|nameCat|fillBld|fillMenu|fillMenu2)$/.test(e.id)&&(e.id==='aiBar'||e.dataset.ftop||(e.style.position==='fixed'&&e.style.top==='10px'&&e.style.left==='10px')));
+els.sort((a,b)=>(a.id==='aiBar'?-1:b.id==='aiBar'?1:0));let y=8;for(const e of els){e.dataset.ftop=1;e.style.top=y+'px';e.style.left='8px';e.style.right='8px';const h=e.offsetHeight||40;y+=h+6;}}
+setInterval(()=>{try{stackTop();}catch(e){}},250);
 function renderStatBar(){const add=[...document.querySelectorAll('button,a')].find(e=>/add new poi/i.test(e.textContent)&&!e.closest(OURS)&&visEl(e));let bar=document.getElementById('statBar');
 if(!add){if(bar)bar.remove();return;}
 if(!bar||!document.body.contains(bar)){let a=add,host=null;for(let i=0;i<8&&a.parentElement;i++,a=a.parentElement){const p=a.previousElementSibling;if(p&&!p.contains(add)&&p.querySelector('input,select,button')){host=a;break;}}
@@ -537,8 +541,8 @@ if(sl){const o=leaf(STATUS,sl)[0];if(o){tap(o.closest('button,label,[role=radio]
 const cl=label('category');
 if(cl&&CATEGORY){const tr=leaf('Select category',cl)[0];
 if(!tr){skip.push('category (already set)');}
-else{tap(tr.closest('button,[role=combobox]')||tr);await sleep(400);
-const s=document.querySelector('input[placeholder*="search" i]');if(s){set(s,CATEGORY);await sleep(400);}
+else{tap(tr.closest('button,[role=combobox]')||tr);
+const s=await waitFor(()=>document.querySelector('input[placeholder*="search" i]'),800,50);if(s){set(s,CATEGORY);await sleep(250);}
 const o=leaf(CATEGORY,s||cl).find(e=>!e.closest('input,'+OURS));
 if(o){tap(o);done.push('category');}else warn.push('category option not found - pick manually');}}
 report('[Inactive] ',done,skip,warn);
@@ -597,7 +601,7 @@ btn.addEventListener('pointerup',()=>{if(!st)return;st=null;press(btn,false,RED,
 btn.addEventListener('pointercancel',()=>{st=null;press(btn,false,RED,DARK);});
 [top,below,blist,bldBtn,btn].forEach(el=>['pointerdown','mousedown','touchstart','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation())));
 document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;addTrBtn();renderCatSug();renderUnAll();renderStatBar();trackMode();checkPendingH();try{renderAI();}catch(e){}},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();renderCatSug();renderUnAll();try{renderAI();}catch(e){}let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
-toast('Fill ready \u00b7 v1128e'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
+toast('Fill ready \u00b7 v1129a'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
 }
 
 })();
