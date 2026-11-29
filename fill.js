@@ -38,24 +38,26 @@ const waitFor=async(fn,max,step)=>{step=step||60;for(let t=0;t<max;t+=step){try{
 const after=(a,b)=>!!(a.compareDocumentPosition(b)&4);
 const set=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(n=>el.dispatchEvent(new Event(n,{bubbles:true})));};
 const tap=el=>{['pointerdown','mousedown','pointerup','mouseup','click'].forEach(n=>el.dispatchEvent(new MouseEvent(n,{bubbles:true,cancelable:true,view:window})));};
-const toast=m=>{const b=document.createElement('div');b.textContent=m;b.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#111;color:#fff;padding:12px;border-radius:10px;font-size:14px;white-space:pre-wrap';document.body.appendChild(b);setTimeout(()=>b.remove(),4000);};
+let flog=null,tT=0;const tBox=()=>{let b=document.getElementById('fToast');if(!b){b=document.createElement('div');b.id='fToast';b.dataset.ftop='1';document.body.appendChild(b);b.onclick=()=>b.remove();}b.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#111;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.4;white-space:pre-wrap;box-shadow:0 4px 12px rgba(0,0,0,.35)';return b;};
+const toast=(m,ms)=>{const b=tBox();if(flog){flog.push(m);b.textContent='▶ Inactive\n'+flog.join('\n');}else b.textContent=m;clearTimeout(tT);if(!flog)tT=setTimeout(()=>{const x=document.getElementById('fToast');if(x)x.remove();},ms||4000);};
 const label=k=>{const ls=[...document.querySelectorAll('label,h1,h2,h3,h4,h5,h6,p,span,div')].filter(e=>norm(e.textContent)===k);return ls[ls.length-1];};
 const leaf=(txt,from)=>[...document.querySelectorAll('body *')].filter(e=>e.textContent.trim()===txt&&![...e.children].some(c=>c.textContent.trim()===txt)&&(!from||after(from,e)));
 const fields=()=>[...document.querySelectorAll('input,textarea')].filter(e=>!['hidden','file','checkbox','radio','submit','button'].includes(e.type)&&!e.disabled&&!e.readOnly&&!e.closest('#fillMenu'));
 const run=(map,ow,done,skip)=>{for(const k in map){const l=label(k);if(!l)continue;const f=fields().find(e=>after(l,e));if(!f)continue;if(f.value&&!ow&&f.value!==map[k]){skip.push(k+'='+f.value);continue;}set(f,map[k]);done.push(k);}};
-const report=(t,done,skip,warn)=>toast(t+(done.length?'Filled: '+done.join(', '):'Nothing filled on this page')+(skip.length?'\nKept: '+skip.join(', '):'')+(warn.length?'\n! '+warn.join(', '):''));
+const report=(t,done,skip,warn)=>{if(flog){toast('• '+(done.length?done.join(', '):'(nothing)')+(warn.length?'  ! '+warn.join(', '):''));return;}toast(t+(done.length?'Filled: '+done.join(', '):'Nothing filled on this page')+(skip.length?'\nKept: '+skip.join(', '):'')+(warn.length?'\n! '+warn.join(', '):''));};
 function fillAddr(m,tag){const done=[],skip=[];run(m,true,done,skip);report('['+tag+'] ',done,skip,[]);}
 const cardName=()=>{const isLeaf=e=>!e.children.length&&e.textContent.trim();
 const dh=[...document.querySelectorAll('body *')].find(e=>isLeaf(e)&&/^location\s*[-\u2013]\s*directions$/i.test(e.textContent.trim())&&e.offsetParent!==null);
 if(dh){const n=[...document.querySelectorAll('body *')].find(e=>isLeaf(e)&&after(dh,e)&&!e.closest('button,#fillMenu,#fillMenu2,#fillBld')&&!/^(add details|\u00d7|x|close)$/i.test(e.textContent.trim()));if(n)return n.textContent.trim();}
 const va=[...document.querySelectorAll('a,button,span,div,p')].find(e=>e.textContent.trim()==='View on Map'&&![...e.children].some(c=>c.textContent.trim()==='View on Map'));let p=va;
 while(p&&p!==document.body){const t=[...p.querySelectorAll('*')].filter(e=>!e.children.length&&e.textContent.trim()&&!/view on map|^id\s*:|^[\u00b7|\s]+$/i.test(e.textContent.trim()));if(t.length)return t[0].textContent.trim();p=p.parentElement;}const nl=label('poiname');const nf=nl&&fields().find(e=>after(nl,e));const nv=nf&&nf.value.trim();return nv&&nv!=='NA'?nv:'';};
+const goApp=u=>{const a=document.createElement('a');a.href=u;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);};
+function mapsFallback(web,lbl){let left=false;const onHide=()=>{left=true;};document.addEventListener('visibilitychange',onHide);window.addEventListener('blur',onHide);
+setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);window.removeEventListener('blur',onHide);if(left||document.hidden)return;
+const b=document.createElement('a');b.href=web;b.target='_blank';b.rel='noopener';b.dataset.ftop='1';b.textContent='Google Maps app did not open - tap to search “'+lbl+'” in browser';b.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#1a73e8;color:#fff;padding:14px;border-radius:10px;font-size:15px;font-weight:bold;text-decoration:none;display:block';b.onclick=()=>setTimeout(()=>b.remove(),100);document.body.appendChild(b);setTimeout(()=>b.remove(),8000);},2500);}
 function openMaps(q){q=q.trim();if(!q){toast('POI name not found on this page');return;}
-const web='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
-let left=false;const onHide=()=>{left=true;};document.addEventListener('visibilitychange',onHide,{once:true});
-location.href='comgooglemaps://?q='+encodeURIComponent(q);
-setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(left||document.hidden)return;
-const b=document.createElement('a');b.href=web;b.target='_blank';b.rel='noopener';b.textContent='Google Maps app not opened - tap here to search \u201c'+q+'\u201d in browser';b.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#1a73e8;color:#fff;padding:14px;border-radius:10px;font-size:15px;font-weight:bold;text-decoration:none;display:block';b.onclick=()=>setTimeout(()=>b.remove(),100);document.body.appendChild(b);setTimeout(()=>b.remove(),8000);},1500);}
+goApp('comgooglemaps://?q='+encodeURIComponent(q));mapsFallback('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),q);}
+function openMapsUrl(u,lbl){if(!/^https:\/\//.test(u)){openMaps(lbl);return;}goApp('comgooglemapsurl://'+u.slice(8));mapsFallback(u,lbl);}
 function openGoogle(q){q=q.trim();if(!q){toast('POI name not found on this page');return;}
 const u='https://www.google.com/search?q='+encodeURIComponent(q);let w=null;try{w=window.open(u,'_blank');}catch(e){}
 if(!w){const b=document.createElement('a');b.href=u;b.target='_blank';b.rel='noopener';b.textContent='Tap to search \u201c'+q+'\u201d on Google';b.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:99999;background:#1a73e8;color:#fff;padding:14px;border-radius:10px;font-size:15px;font-weight:bold;text-decoration:none;display:block';b.onclick=()=>setTimeout(()=>b.remove(),100);document.body.appendChild(b);setTimeout(()=>b.remove(),8000);}}
@@ -270,13 +272,13 @@ const isReview=()=>[...document.querySelectorAll('body *')].some(e=>!e.children.
 const nextBtn=()=>[...document.querySelectorAll('button,a')].find(e=>/^(next|review answers|continue)\b/i.test(e.textContent.trim())&&!e.closest(OURS)&&e.id!=='fillBtn'&&!e.disabled);
 const pageSig=()=>['poiname','streetname','openinghours','phonenumber'].map(k=>label(k)?1:0).join('')+':'+document.querySelectorAll('input,textarea').length;
 let flowing=false;
-async function inactiveFlow(){if(flowing)return;flowing=true;try{for(let st=0;st<6;st++){
-if(isAskNew()){const no=[...document.querySelectorAll('button,[role=button],label')].find(e=>/^no$/i.test(e.textContent.trim())&&!e.closest(OURS));if(!no){toast('Stopped — “No” button not found');return;}tap(no);
-const nx=await waitFor(nextBtn,1200,60);if(!nx){toast('Tapped No — tap Continue yourself');return;}await sleep(120);tap(nx);const mv2=await waitFor(()=>isReview()||!isAskNew(),4000,80);
-if(!mv2){toast('Stopped — Continue did not move');return;}await sleep(150);continue;}if(isReview()){toast('Review page — check everything, then tap Submit yourself');return;}
+async function inactiveFlow(){if(flowing)return;flowing=true;flog=[];tBox().textContent='\u25b6 Inactive \u2014 working\u2026';clearTimeout(tT);try{for(let st=0;st<6;st++){
+if(isAskNew()){const no=[...document.querySelectorAll('button,[role=button],label')].find(e=>/^no$/i.test(e.textContent.trim())&&!e.closest(OURS));if(!no){toast('Stopped — “No” button not found');return;}tap(no);toast('• Add new POI? → No');
+const nx=await waitFor(nextBtn,1200,60);if(!nx){toast('• No → tap Continue yourself');return;}await sleep(120);tap(nx);const mv2=await waitFor(()=>isReview()||!isAskNew(),4000,80);
+if(!mv2){toast('Stopped — Continue did not move');return;}await sleep(150);continue;}if(isReview()){toast('→ Review page: check, then tap Submit yourself');return;}
 await fill();await sleep(150);const nx=await waitFor(nextBtn,1500,60);if(!nx)return;
 const g=pageSig();tap(nx);const mv=await waitFor(()=>pageSig()!==g||isReview()||isAskNew(),4000,80);
-if(!mv){toast('Stopped — Next did not continue (check required fields)');return;}await sleep(150);}}finally{flowing=false;}}
+if(!mv){toast('Stopped — Next did not continue (check required fields)');return;}await sleep(150);}}finally{flowing=false;const L=flog;flog=null;if(L&&L.length){tBox().textContent='✔ Inactive done\n'+L.join('\n');clearTimeout(tT);tT=setTimeout(()=>{const x=document.getElementById('fToast');if(x)x.remove();},9000);}}}
 const LKEY='fillLast';const getLast=()=>{try{const L=JSON.parse(localStorage.getItem(LKEY));if(L&&((L.t==='b'&&!BLD[L.k])||(L.t==='r'&&!ROADS[L.n])))return null;return L;}catch(e){return null;}};const setLast=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o));}catch(e){}};
 const sideOf=sub=>({'Thung Phaya Thai':'E','Thanon Phetchaburi':'S'})[sub]||'';
 const lastText=L=>!L?'':'↻ '+(L.t==='b'?L.k+(L.f?' · '+(L.f==='G'?'G':L.f)+'F':'')+(L.tw?' · '+L.tw:''):L.n+(L.soi?' · Soi '+L.soi:'')+(sideOf(L.sub)?' · '+sideOf(L.sub):''));
@@ -391,7 +393,7 @@ bar.innerHTML='';const h=document.createElement('div');h.style.fontWeight='bold'
 if(v!=='it'){const d=document.createElement('div');d.textContent=r[1]+(r[3]?' \u00b7 '+[r[4]?'\u0e0a\u0e31\u0e49\u0e19 '+r[4]:'',r[3]].filter(Boolean).join(' '):'');d.style.fontSize='13px';bar.appendChild(d);}
 const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
 const mb=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='border:none;border-radius:8px;background:#fff;color:#111;font-weight:bold;padding:7px 10px;font-size:13px';b.onclick=f;row.appendChild(b);return b;};
-if(v!=='it')mb(r[2]?'Maps (AI)':'Search Maps',()=>{if(r[2])window.open(r[2],'_blank');else openMaps(n+' Pratunam');});
+if(v!=='it')mb(r[2]?'Maps (AI)':'Search Maps',()=>{if(r[2])openMapsUrl(r[2],n);else openMaps(n+' Pratunam');});
 const hasName=!!label('poiname'),hasAddr=isAddr()&&(v==='r'||v==='f')&&(r[3]||r[5]||r[6]||r[7]);const en=r[8]||(/^[\x20-\x7e]+$/.test(n)?n:''),th=r[9]||(/[\u0e00-\u0e7f]/.test(n)?n:'');
 if((v==='r'||v==='f')&&((hasName&&(en||th))||hasAddr))mb('\u26a1 Auto fill',()=>{const m={};if(hasName){if(en)m.poiname=en;if(th)m.transliteration=th;}if(hasAddr){const bk=aiBld(r[3]);if(bk){Object.assign(m,bAddr(bk,r[4]||'',''));}else{m.streetname=[r[4]?flr(r[4]):'',r[3],r[6],r[7]||'Phetchaburi Road'].filter(Boolean).join(', ');m.housenumber=r[5]||'';Object.assign(m,{province:BASE.province,city:BASE.city,district:BASE.district,subdistrict:BASE.subdistrict,postalcode:BASE.postalcode});}}fillAddr(m,'AI');if(hasAddr&&v==='f')setTimeout(()=>toast('\u26a0\ufe0f \u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e19\u0e35\u0e49\u0e2b\u0e48\u0e32\u0e07\u0e2b\u0e21\u0e38\u0e14 >50m \u0e40\u0e0a\u0e47\u0e01\u0e1b\u0e49\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19 Next'),800);if(r[10])setTimeout(()=>toast('Category (AI): '+r[10]),1500);});
 if(r[8]||r[9])mb('Names',()=>toast('EN: '+(r[8]||'-')+'\nTH: '+(r[9]||'-')+(r[10]?'\nCat: '+r[10]:'')));
@@ -602,7 +604,7 @@ btn.addEventListener('pointerup',()=>{if(!st)return;st=null;press(btn,false,RED,
 btn.addEventListener('pointercancel',()=>{st=null;press(btn,false,RED,DARK);});
 [top,below,blist,bldBtn,btn].forEach(el=>['pointerdown','mousedown','touchstart','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation())));
 document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;addTrBtn();renderCatSug();renderUnAll();renderStatBar();trackMode();checkPendingH();try{renderAI();}catch(e){}},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();renderCatSug();renderUnAll();try{renderAI();}catch(e){}let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
-toast('Fill ready \u00b7 v1129b'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
+toast('Fill ready \u00b7 v1129c'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
 }
 
 })();
