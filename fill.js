@@ -379,6 +379,7 @@ const AIDB={"Rap Hiu Ya Raksa Rok":[["s","ชื่อเป็นข้อค�
 const aiNorm=t=>(t||'').toLowerCase().replace(/\s+/g,' ').trim();
 let AIX=null;const aiFind=n=>{if(!AIX){AIX={};for(const k in AIDB)AIX[aiNorm(k)]=AIDB[k];}return AIX[aiNorm(n)]||null;};
 const AIV={r:['#188038','\u2705 \u0e21\u0e35\u0e08\u0e23\u0e34\u0e07'],f:['#ef6c00','\u26a0\ufe0f \u0e21\u0e35\u0e08\u0e23\u0e34\u0e07 \u0e41\u0e15\u0e48\u0e2b\u0e48\u0e32\u0e07\u0e2b\u0e21\u0e38\u0e14 >50m'],c:['#c62828','\u26d4 \u0e19\u0e48\u0e32\u0e08\u0e30\u0e1b\u0e34\u0e14/\u0e22\u0e49\u0e32\u0e22'],s:['#c62828','\u{1F6A9} \u0e19\u0e48\u0e32\u0e08\u0e30\u0e2a\u0e41\u0e1b\u0e21'],it:['#c62828','\u26d4 \u0e01\u0e25\u0e38\u0e48\u0e21\u0e23\u0e49\u0e32\u0e19\u0e44\u0e2d\u0e17\u0e35 217 \u0e2b\u0e21\u0e38\u0e14 (\u0e1e\u0e31\u0e19\u0e18\u0e38\u0e4c\u0e17\u0e34\u0e1e\u0e22\u0e4c\u0e40\u0e14\u0e34\u0e21) \u0e19\u0e48\u0e32\u0e08\u0e30\u0e1b\u0e34\u0e14']};
+const aiBld=b=>{if(!b)return null;const t=b.toLowerCase();const map=[['platinum','Platinum'],['indra','Indra'],['krung thong','KrungThong'],['krungthong','KrungThong'],['baiyoke tower ii','Baiyoke2'],['baiyoke tower 2','Baiyoke2'],['city complex','CityComplex'],['shibuya','Shibuya'],['grand diamond','GrandDiamond'],['phenix','Phenix'],['king power','King'],['center one','Center1'],['century','Century'],['wannasorn','Wannasorn'],['phayathai plaza','PhayaThaiP'],['victory hub','VictoryHub']];for(const [k,v] of map)if(t.includes(k)&&BLD[v])return v;return null;};
 let aiLast='';
 function renderAI(){let bar=document.getElementById('aiBar');const n=cardName();const recs=n&&aiFind(n);const key=n+'|'+(isAddr()?1:0)+(label('poiname')?1:0);
 if(!n){if(bar)bar.remove();aiLast='';return;}if(bar&&aiLast===key)return;
@@ -391,8 +392,8 @@ if(v!=='it'){const d=document.createElement('div');d.textContent=r[1]+(r[3]?' \u
 const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
 const mb=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='border:none;border-radius:8px;background:#fff;color:#111;font-weight:bold;padding:7px 10px;font-size:13px';b.onclick=f;row.appendChild(b);return b;};
 if(v!=='it')mb(r[2]?'Maps (AI)':'Search Maps',()=>{if(r[2])window.open(r[2],'_blank');else openMaps(n+' Pratunam');});
-const hasName=!!label('poiname'),hasAddr=isAddr()&&v==='r'&&(r[3]||r[5]||r[6]||r[7]);const en=r[8]||(/^[\x20-\x7e]+$/.test(n)?n:''),th=r[9]||(/[\u0e00-\u0e7f]/.test(n)?n:'');
-if((v==='r'||v==='f')&&((hasName&&(en||th))||hasAddr))mb('\u26a1 Auto fill',()=>{const m={};if(hasName){if(en)m.poiname=en;if(th)m.transliteration=th;}if(hasAddr){m.streetname=[r[4]?flr(r[4]):'',r[3],r[6],r[7]||'Phetchaburi Road'].filter(Boolean).join(', ');m.housenumber=r[5]||'';Object.assign(m,{province:BASE.province,city:BASE.city,district:BASE.district,subdistrict:BASE.subdistrict,postalcode:BASE.postalcode});}fillAddr(m,'AI');if(r[10])setTimeout(()=>toast('Category (AI): '+r[10]),1500);});
+const hasName=!!label('poiname'),hasAddr=isAddr()&&(v==='r'||v==='f')&&(r[3]||r[5]||r[6]||r[7]);const en=r[8]||(/^[\x20-\x7e]+$/.test(n)?n:''),th=r[9]||(/[\u0e00-\u0e7f]/.test(n)?n:'');
+if((v==='r'||v==='f')&&((hasName&&(en||th))||hasAddr))mb('\u26a1 Auto fill',()=>{const m={};if(hasName){if(en)m.poiname=en;if(th)m.transliteration=th;}if(hasAddr){const bk=aiBld(r[3]);if(bk){Object.assign(m,bAddr(bk,r[4]||'',''));}else{m.streetname=[r[4]?flr(r[4]):'',r[3],r[6],r[7]||'Phetchaburi Road'].filter(Boolean).join(', ');m.housenumber=r[5]||'';Object.assign(m,{province:BASE.province,city:BASE.city,district:BASE.district,subdistrict:BASE.subdistrict,postalcode:BASE.postalcode});}}fillAddr(m,'AI');if(hasAddr&&v==='f')setTimeout(()=>toast('\u26a0\ufe0f \u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e19\u0e35\u0e49\u0e2b\u0e48\u0e32\u0e07\u0e2b\u0e21\u0e38\u0e14 >50m \u0e40\u0e0a\u0e47\u0e01\u0e1b\u0e49\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19 Next'),800);if(r[10])setTimeout(()=>toast('Category (AI): '+r[10]),1500);});
 if(r[8]||r[9])mb('Names',()=>toast('EN: '+(r[8]||'-')+'\nTH: '+(r[9]||'-')+(r[10]?'\nCat: '+r[10]:'')));
 mb('\u00d7',()=>{bar.remove();aiLast=key;});bar.appendChild(row);}
 function stackTop(){const els=[...document.body.children].filter(e=>e.tagName==='DIV'&&!/^(pasteBox|statBox|nameCat|fillBld|fillMenu|fillMenu2)$/.test(e.id)&&(e.id==='aiBar'||e.dataset.ftop||(e.style.position==='fixed'&&e.style.top==='10px'&&e.style.left==='10px')));
@@ -601,7 +602,7 @@ btn.addEventListener('pointerup',()=>{if(!st)return;st=null;press(btn,false,RED,
 btn.addEventListener('pointercancel',()=>{st=null;press(btn,false,RED,DARK);});
 [top,below,blist,bldBtn,btn].forEach(el=>['pointerdown','mousedown','touchstart','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation())));
 document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;addTrBtn();renderCatSug();renderUnAll();renderStatBar();trackMode();checkPendingH();try{renderAI();}catch(e){}},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();renderCatSug();renderUnAll();try{renderAI();}catch(e){}let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
-toast('Fill ready \u00b7 v1129a'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
+toast('Fill ready \u00b7 v1129b'+(isAddPage()?' \u00b7 Add POI page (Inactive off)':''));
 }
 
 })();
