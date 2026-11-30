@@ -190,15 +190,28 @@ else {const r=fin(s,i);if(r){v='o';f=r[0];i+=r[1];}else v='a';}
 if(ini===''&&v==='')continue;
 out+=ini+v+f;}
 return out.replace(/\s+/g,' ').trim().split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');}
-const OURS='#fillMenu,#fillMenu2,#fillBld,#nameCat,#pasteBox,#catSug,#trIcoN,#trIcoT,#statBox,#fillBtn,#statBar';
+const OURS='#fillMenu,#fillMenu2,#fillBld,#nameCat,#pasteBox,#catSug,#trIcoN,#trIcoT,#prevAddr,#statBox,#fillBtn,#statBar';
+const RKEY='fillRecentCat',AKEY='fillPrevAddr';
+const getRecent=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[];}catch(e){return [];}};
+const pushRecent=c=>{if(!c)return;const a=[c,...getRecent().filter(x=>x!==c)].slice(0,6);try{localStorage.setItem(RKEY,JSON.stringify(a));}catch(e){}};
+const curCat=()=>{const cl=label('category');if(!cl)return '';const e=[...document.querySelectorAll('body *')].find(e=>after(cl,e)&&!cl.contains(e)&&!e.children.length&&e.textContent.trim()&&!e.closest(OURS));const t=e&&e.textContent.trim();return t&&CATS.includes(t)?t:'';};
+const AF=['streetname','housenumber','province','city','district','subdistrict','postalcode'];
+const readAddr=()=>{const o={};for(const k of AF){const l=label(k),f=l&&fields().find(e=>after(l,e));if(f)o[k]=f.value.trim();}return o;};
+const getPrevAddr=()=>{try{return JSON.parse(localStorage.getItem(AKEY));}catch(e){return null;}};
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,a');if(!b||b.closest(OURS)||b.id==='fillBtn')return;if(!/^(next|review answers|continue|submit)\b/i.test(b.textContent.trim()))return;
+try{if(label('streetname')){const a=readAddr();if(a.streetname&&a.streetname!=='NA')localStorage.setItem(AKEY,JSON.stringify(a));}}catch(_){}try{pushRecent(curCat());}catch(_){}},true);
+function addPrevBtn(){const l=label('streetname');if(!l)return;const P=getPrevAddr();let b=l.querySelector('#prevAddr');if(!P||!P.streetname){if(b)b.remove();return;}if(b)return;
+b=document.createElement('span');b.id='prevAddr';b.setAttribute('role','button');b.textContent='↻ ก่อนหน้า';b.style.cssText='float:right;display:inline-flex;align-items:center;height:30px;padding:0 12px;margin:-4px 0 0 8px;border-radius:15px;background:#e0f2f1;color:#00695c;font-size:13px;font-weight:bold;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none';
+['pointerdown','mousedown','touchstart'].forEach(t=>b.addEventListener(t,e=>{e.stopPropagation();b.style.background='#b2dfdb';}));['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{b.style.background='#e0f2f1';}));
+b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const P2=getPrevAddr();if(!P2)return;const m={};for(const k of AF)if(P2[k])m[k]=P2[k];const done=[],skip=[];run(m,true,done,skip);toast('↻ Previous address\n'+P2.streetname+(P2.housenumber?' · '+P2.housenumber:''));});l.appendChild(b);}
 async function setCategory(cat){const cl=label('category');if(!cl)return false;
 const cur=[...document.querySelectorAll('body *')].find(e=>after(cl,e)&&!cl.contains(e)&&!e.children.length&&e.textContent.trim()&&!e.closest(OURS));
-if(cur&&cur.textContent.trim()===cat)return true;
+if(cur&&cur.textContent.trim()===cat){pushRecent(cat);return true;}
 const findS=()=>[...document.querySelectorAll('input[placeholder*="search" i]')].find(e=>!e.closest(OURS));
 let s=findS();
 if(!s){const tr=[...document.querySelectorAll('button,[role=combobox],[aria-haspopup]')].find(e=>after(cl,e)&&!cl.contains(e)&&!e.closest(OURS)&&e.id!=='fillBtn')||cur;if(tr)tap(tr);await sleep(450);s=findS();}
 if(s){set(s,cat);await sleep(450);}
-const o=leaf(cat,s||cl).find(e=>!e.closest('input,'+OURS));if(o){tap(o);return true;}return false;}
+const o=leaf(cat,s||cl).find(e=>!e.closest('input,'+OURS));if(o){tap(o);pushRecent(cat);return true;}return false;}
 const EN2TH={the:'เดอะ',shop:'ช็อป',store:'สโตร์',coffee:'คอฟฟี่',cafe:'คาเฟ่',café:'คาเฟ่',clinic:'คลินิก',dental:'เดนทัล',dentist:'เดนทิสท์',beauty:'บิวตี้',salon:'ซาลอน',spa:'สปา',massage:'มาสสาจ',hotel:'โฮเทล',hostel:'โฮสเทล',plaza:'พลาซ่า',mall:'มอลล์',center:'เซ็นเตอร์',centre:'เซ็นเตอร์',one:'วัน',century:'เซ็นจูรี่',movie:'มูฟวี่',tower:'ทาวเวอร์',dtac:'ดีแทค',ais:'เอไอเอส',true:'ทรู',seven:'เซเว่น',eleven:'อีเลฟเว่น','7-eleven':'เซเว่นอีเลฟเว่น',family:'แฟมิลี่',mart:'มาร์ท',kfc:'เคเอฟซี',"mcdonald's":'แมคโดนัลด์',mcdonalds:'แมคโดนัลด์',starbucks:'สตาร์บัคส์',amazon:'อเมซอน',tops:'ท็อปส์',lotus:'โลตัส',"lotus's":'โลตัส',fitness:'ฟิตเนส',gym:'ยิม',anytime:'เอนี่ไทม์',victory:'วิคตอรี่',monument:'มอนูเมนต์',bakery:'เบเกอรี่',house:'เฮาส์',home:'โฮม',little:'ลิตเติ้ล',grand:'แกรนด์',mom:'มัม',noodle:'นู้ดเดิ้ล',noodles:'นู้ดเดิ้ล',sushi:'ซูชิ',ramen:'ราเมน',shabu:'ชาบู',bar:'บาร์',pub:'ผับ',restaurant:'เรสเตอรองต์',kitchen:'คิทเช่น',studio:'สตูดิโอ',nail:'เนล',nails:'เนลส์',hair:'แฮร์',cut:'คัท',smile:'สไมล์',smiles:'สไมล์',all:'ออล',lens:'เลนส์',optic:'ออพติก',optical:'ออพติคอล',perfect:'เพอร์เฟคท์',bank:'แบงก์',express:'เอ็กซ์เพรส',mini:'มินิ',big:'บิ๊ก',c:'ซี',king:'คิง',power:'พาวเวอร์',ideo:'ไอดีโอ',q:'คิว',phayathai:'พญาไท',phaya:'พญา',thai:'ไทย',ratchathewi:'ราชเทวี',ratchawithi:'ราชวิถี',and:'แอนด์','&':'แอนด์',of:'ออฟ',pie:'พาย',puff:'พัฟ',fortune:'ฟอร์จูน',suki:'สุกี้',teenoi:'ตี๋น้อย',tea:'ที',milk:'มิลค์',bubble:'บับเบิ้ล',burger:'เบอร์เกอร์',pizza:'พิซซ่า',chicken:'ชิคเก้น',fried:'ฟรายด์',green:'กรีน',happy:'แฮปปี้',lucky:'ลัคกี้',golden:'โกลเด้น',gold:'โกลด์',city:'ซิตี้',park:'พาร์ค',place:'เพลส',residence:'เรสซิเดนซ์',condo:'คอนโด',mobile:'โมบาย',phone:'โฟน',service:'เซอร์วิส',services:'เซอร์วิส',market:'มาร์เก็ต',food:'ฟู้ด',street:'สตรีท',fast:'ฟาสต์',area1:'แอเรียวัน',area:'แอเรีย',drinks:'ดริ๊งค์',drink:'ดริ๊งค์',steak:'สเต็ก',coffeeshop:'คอฟฟี่ช็อป',company:'คอมพานี',group:'กรุ๊ป',international:'อินเตอร์เนชั่นแนล',school:'สคูล',academy:'อะคาเดมี่',english:'อิงลิช',language:'แลงเกวจ',learning:'เลิร์นนิ่ง',center1:'เซ็นเตอร์วัน',boutique:'บูติก',fashion:'แฟชั่น',style:'สไตล์',shoes:'ชูส์',watch:'วอทช์',gadget:'แกดเจ็ต',it:'ไอที',computer:'คอมพิวเตอร์',print:'พริ้นท์',copy:'ก๊อปปี้',laundry:'ลอนดรี้',wash:'วอช',care:'แคร์',pet:'เพ็ท',dog:'ด็อก',cat:'แคท',vet:'เว็ท',pharmacy:'ฟาร์มาซี',drug:'ดรัก',health:'เฮลท์',medical:'เมดิคอล',hospital:'ฮอสพิทอล',skin:'สกิน',laser:'เลเซอร์',aesthetic:'เอสเธติก',wellness:'เวลเนส',yoga:'โยคะ',muay:'มวย',boxing:'บ็อกซิ่ง',karaoke:'คาราโอเกะ',lounge:'เลาจน์',club:'คลับ',hub:'ฮับ',co:'โค',ltd:'แอลทีดี',inc:'อิงค์'};
 const hasTH=t=>/[฀-๿]/.test(t||''),hasEN=t=>/[A-Za-z]/.test(t||'');
 const E2T=(()=>{const ON={Q:'คว',S:'ซ',str:'สตร',spr:'สปร',scr:'สกร',thr:'ธร',chr:'คร',sch:'สค',bl:'บล',br:'บร',cl:'คล',cr:'คร',dr:'ดร',fl:'ฟล',fr:'ฟร',gl:'กล',gr:'กร',pl:'พล',pr:'พร',tr:'ทร',st:'สต',sp:'สป',sk:'สก',sc:'สก',sm:'สม',sn:'สน',sw:'สว',sl:'สล',tw:'ทว',dw:'ดว',kn:'น',wr:'ร',wh:'ว',qu:'คว',th:'ท',ch:'ช',sh:'ช',ph:'ฟ',ck:'ค',gh:'ก',b:'บ',c:'ค',d:'ด',f:'ฟ',g:'ก',h:'ฮ',j:'จ',k:'ค',l:'ล',m:'ม',n:'น',p:'พ',q:'ค',r:'ร',s:'ส',t:'ท',v:'ว',w:'ว',x:'ซ',y:'ย',z:'ซ'};
@@ -259,7 +272,7 @@ let sel='';const selLine=document.createElement('div');selLine.style.cssText='fo
 const showSel=()=>{selLine.textContent='Category: '+(sel||'— (unchanged)');[...box.querySelectorAll('[data-cat]')].forEach(b=>{b.style.background=b.dataset.cat===sel?'#1a73e8':'#f1f3f4';b.style.color=b.dataset.cat===sel?'#fff':'#111';});};
 const chip=c=>{const b=document.createElement('button');b.dataset.cat=c;b.textContent=c;b.style.cssText='border:none;border-radius:16px;padding:8px 12px;font-size:14px;background:#f1f3f4;color:#111;text-align:left';b.onclick=()=>{sel=sel===c?'':c;showSel();};return b;};
 const sug=document.createElement('div');sug.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
-const renderSug=()=>{sug.innerHTML='';const s=suggestCats(iN.value+' '+iT.value);if(!s.length){const d=document.createElement('div');d.textContent='No suggestion — search below';d.style.cssText='font-size:13px;color:#999';sug.appendChild(d);}s.forEach(c=>sug.appendChild(chip(c)));showSel();};
+const renderSug=()=>{sug.innerHTML='';const s=[...new Set([...getRecent().slice(0,4),...suggestCats(iN.value+' '+iT.value)])];if(!s.length){const d=document.createElement('div');d.textContent='No suggestion — search below';d.style.cssText='font-size:13px;color:#999';sug.appendChild(d);}s.forEach(c=>sug.appendChild(chip(c)));showSel();};
 const iS=inp('');iS.placeholder='Find category…';const res=document.createElement('div');res.style.cssText='display:flex;flex-wrap:wrap;gap:6px;max-height:30vh;overflow:auto';
 iS.addEventListener('input',()=>{res.innerHTML='';const q=iS.value.trim().toLowerCase();if(!q)return;CATS.filter(c=>c.toLowerCase().includes(q)).slice(0,30).forEach(c=>res.appendChild(chip(c)));showSel();});
 const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:8px';
@@ -269,7 +282,7 @@ if(nf&&n){set(nf,n);done.push('name (EN)');}if(tf&&t){set(tf,t);done.push('trans
 if(c){if(await setCategory(c))done.push('category');else warn.push('category not set - pick manually');}
 report('[Name] ',done,[],warn);});
 mk('Cancel','#555',()=>ov.remove());
-box.append(srcL,lab('POI Name (English only)'),iN,wN,lab('Transliteration (Thai only)'),iT,wT,tb,lab('Suggested category'),sug,iS,res,selLine,row);
+box.append(srcL,lab('POI Name (English only)'),iN,wN,lab('Transliteration (Thai only)'),iT,wT,tb,lab('Recent + suggested category'),sug,iS,res,selLine,row);
 ov.appendChild(box);document.body.appendChild(ov);chk();renderSug();if(P.thFromDict&&iN.value.trim())doTr();}
 const LKEY='fillLast';const getLast=()=>{try{const L=JSON.parse(localStorage.getItem(LKEY));if(L&&((L.t==='b'&&!BLD[L.k])||(L.t==='r'&&!ROADS[L.n])))return null;return L;}catch(e){return null;}};const setLast=o=>{try{localStorage.setItem(LKEY,JSON.stringify(o));}catch(e){}};
 const sideOf=sub=>({'Thung Phaya Thai':'E','Thanon Phetchaburi':'S'})[sub]||'';
@@ -315,13 +328,15 @@ const typedName=()=>{const nl=label('poiname'),nf=nl&&fields().find(e=>after(nl,
 const poiName=()=>(isAddPage()&&typedName())||cardName();
 let catSrcLast=null;
 function renderCatSug(){const cl=label('category');if(!cl)return;let box=document.getElementById('catSug');
-const tn=typedName(),src=tn||cardName();if(box&&catSrcLast===src)return;catSrcLast=src;
-if(!box){box=document.createElement('div');box.id='catSug';box.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0';['mousedown','touchstart'].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));cl.insertAdjacentElement('afterend',box);}
-box.innerHTML='';const sg=suggestCats(src);if(!sg.length){box.style.display='none';return;}box.style.display='flex';
-const h=document.createElement('span');h.textContent='\u2728 '+(tn?'from POI Name':'from card')+':';h.style.cssText='font-size:12px;color:#7b1fa2;font-weight:bold';box.appendChild(h);
-for(const c of sg){const b=document.createElement('button');b.type='button';b.textContent=c;b.style.cssText='border:none;border-radius:14px;padding:6px 10px;font-size:13px;background:#f3e5f5;color:#4a0072;touch-action:manipulation';
-b.addEventListener('pointerdown',()=>{b.style.background='#ce93d8';});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{b.style.background='#f3e5f5';}));
-b.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();const ok=await setCategory(c);toast(ok?'Category: '+c:'Could not set \u2014 pick manually');});box.appendChild(b);}}
+const tn=typedName(),src=tn||cardName(),rc=getRecent(),key=src+'|'+rc.join(',');if(box&&catSrcLast===key)return;catSrcLast=key;
+if(!box){box=document.createElement('div');box.id='catSug';box.style.cssText='display:flex;flex-direction:column;gap:6px;margin:6px 0';['mousedown','touchstart'].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));cl.insertAdjacentElement('afterend',box);}
+box.innerHTML='';const sg=suggestCats(src).filter(c=>!rc.slice(0,4).includes(c));if(!sg.length&&!rc.length){box.style.display='none';return;}box.style.display='flex';
+const line=(title,col,bg,bg2,fg,list)=>{if(!list.length)return;const r=document.createElement('div');r.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center';const h=document.createElement('span');h.textContent=title;h.style.cssText='font-size:12px;font-weight:bold;color:'+col;r.appendChild(h);
+for(const c of list){const b=document.createElement('button');b.type='button';b.textContent=c;b.style.cssText='border:none;border-radius:14px;padding:6px 10px;font-size:13px;background:'+bg+';color:'+fg+';touch-action:manipulation';
+b.addEventListener('pointerdown',()=>{b.style.background=bg2;});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{b.style.background=bg;}));
+b.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();const ok=await setCategory(c);toast(ok?'Category: '+c:'Could not set — pick manually');});r.appendChild(b);}box.appendChild(r);};
+line('🕘 ล่าสุด:','#1565c0','#e3f2fd','#90caf9','#0d47a1',rc.slice(0,4));
+line('✨ '+(tn?'from POI Name':'from card')+':','#7b1fa2','#f3e5f5','#ce93d8','#4a0072',sg);}
 const visEl=e=>!!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length))&&getComputedStyle(e).visibility!=='hidden';
 const SKEY='fillStats';
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
@@ -530,8 +545,8 @@ openNameCat();},400);};
 btn.addEventListener('pointerup',()=>{if(!st)return;st=null;press(btn,false,RED,DARK);if(moved){try{localStorage.setItem('fillPos',JSON.stringify(pos));}catch(_){}return;}tapF();});
 btn.addEventListener('pointercancel',()=>{st=null;press(btn,false,RED,DARK);});
 [top,below,blist,bldBtn,btn].forEach(el=>['pointerdown','mousedown','touchstart','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation())));
-document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;addTrBtn();renderCatSug();renderStatBar();trackMode();checkPendingH();},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();renderCatSug();let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
-toast('Fill ready \u00b7 v1130a');
+document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;addTrBtn();addPrevBtn();renderCatSug();renderStatBar();trackMode();checkPendingH();},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();addPrevBtn();renderCatSug();let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
+toast('Fill ready \u00b7 v1130b');
 }
 
 })();
