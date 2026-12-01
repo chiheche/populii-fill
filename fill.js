@@ -27,6 +27,7 @@ PhayaThaiP:{q:'Phayathai Plaza',street:'Phayathai Plaza Building, Phaya Thai Roa
 VictoryHub:{q:'Victory Hub',street:'Victory Hub, Ratchawithi Road',house:'459/13-15',sub:'Thanon Phaya Thai'},
 OnnAnu:{q:'ONN ANU',street:'ONN ANU, Ratchawithi Road',house:'6/2',sub:'Thanon Phaya Thai'},
 King:{q:'King Power Rangnam',street:'King Power Rangnam, Rang Nam Road',house:'8',sub:'Thanon Phaya Thai'},
+Phyathai1:{q:'Phyathai 1 Hospital',street:'Phyathai 1 Hospital, Si Ayutthaya Road',house:'364/1',sub:'Thanon Phaya Thai'},
 'BTS Phaya Thai':{q:'BTS Phaya Thai',street:'BTS Phaya Thai Station, Phaya Thai Road',house:'',sub:'Thanon Phaya Thai'}
 };
 const ord=n=>{n=+n;const t=n-Math.floor(n/100)*100;return n+((t>=11&&t<=13)?'th':({1:'st',2:'nd',3:'rd'}[n-Math.floor(n/10)*10]||'th'));};
@@ -528,13 +529,13 @@ top.append(uB,mkB('Name & Cate','#7b1fa2','#4a0072',act(()=>openNameCat())),mkB(
 const rep=mkB('','#00796b','#004d40',act(()=>applyLast()));below.appendChild(rep);
 const mkPl=(k,c1)=>{const x=mkT(k,c1,'#5c2f00',act(()=>bldAction(k,false)),act(()=>bldAction(k,true)));x.style.padding='10px 12px';x.style.fontSize='14px';return x;};
 const RPG=3,rItems=Object.keys(ROADS).map(n=>{const x=mkT(n,'#111','#555',act(()=>roadAction(n,false)),act(()=>roadAction(n,true)));below.appendChild(x);return x;});
-const PPG=9,pItems=Object.keys(BLD).sort((a,b)=>(BLD[b].main?1:0)-(BLD[a].main?1:0)).map(k=>mkPl(k,BLD[k].main?'#b35c00':'#7a4a12'));
-let rp=0,pp=0;const rPages=Math.ceil(rItems.length/RPG),pPages=Math.ceil(pItems.length/PPG);
+const pKeys=Object.keys(BLD).sort((a,b)=>(BLD[b].main?1:0)-(BLD[a].main?1:0)),pPgOf=k=>BLD[k].main?0:1,pItems=pKeys.map(k=>mkPl(k,BLD[k].main?'#b35c00':'#7a4a12'));
+let rp=0,pp=0;const rPages=Math.ceil(rItems.length/RPG),pPages=Math.max(...pKeys.map(pPgOf))+1;
 const pgSty=x=>{x.style.padding='10px 14px';x.style.fontSize='14px';x.style.minWidth='64px';};
 const rPg=mkB('','#424242','#1c1c1c',()=>{rp=rp+1>=rPages?0:rp+1;showR();});pgSty(rPg);
 const pPg=mkB('','#424242','#1c1c1c',()=>{pp=pp+1>=pPages?0:pp+1;showP();});pgSty(pPg);
 const showR=()=>{rItems.forEach((x,i)=>x.style.display=Math.floor(i/RPG)===rp?'block':'none');rPg.textContent=(rp+1)+'/'+rPages+' ▸';rPg.style.display=rPages>1?'block':'none';};
-const showP=()=>{pItems.forEach((x,i)=>x.style.display=Math.floor(i/PPG)===pp?'block':'none');pPg.textContent=(pp+1)+'/'+pPages+' ▸';pPg.style.display=pPages>1?'block':'none';};
+const showP=()=>{pItems.forEach((x,i)=>x.style.display=pPgOf(pKeys[i])===pp?'block':'none');pPg.textContent=(pp+1)+'/'+pPages+' ▸';pPg.style.display=pPages>1?'block':'none';};
 below.appendChild(rPg);blist.appendChild(pPg);pItems.forEach(x=>blist.appendChild(x));showR();showP();
 const vw=()=>window.innerWidth,vh=()=>window.innerHeight;
 let pos=null;try{pos=JSON.parse(localStorage.getItem('fillPos'));}catch(e){}
@@ -555,7 +556,7 @@ btn.addEventListener('pointerup',()=>{if(!st)return;st=null;press(btn,false,RED,
 btn.addEventListener('pointercancel',()=>{st=null;press(btn,false,RED,DARK);});
 [top,below,blist,bldBtn,btn].forEach(el=>['pointerdown','mousedown','touchstart','click'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation())));
 document.body.append(top,below,blist,bldBtn,btn);statChanged();try{let tmo=null;new MutationObserver(()=>{if(tmo)return;tmo=setTimeout(()=>{tmo=null;[addTrBtn,addPrevBtn,renderCatSug,renderStatBar,trackMode,checkPendingH].forEach(f=>{try{f();}catch(e){}});},300);}).observe(document.body,{childList:true,subtree:true});}catch(e){}addTrBtn();addPrevBtn();renderCatSug();let ctm=null;document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest(OURS))return;clearTimeout(ctm);ctm=setTimeout(renderCatSug,400);},true);
-toast('Fill ready \u00b7 v1201b');
+toast('Fill ready \u00b7 v1201c');
 }
 
 })();
