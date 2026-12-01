@@ -312,7 +312,7 @@ const goGT=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.
 const mkIco=(id,txt,bg,bg2,fg,f)=>{const b=document.createElement('span');b.id=id;b.setAttribute('role','button');b.textContent=txt;b.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;padding:0 6px;margin-left:8px;vertical-align:middle;border-radius:14px;background:'+bg+';color:'+fg+';font-size:15px;font-weight:bold;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;position:relative;z-index:5';
 ['pointerdown','mousedown','touchstart'].forEach(t=>b.addEventListener(t,e=>{e.stopPropagation();b.style.background=bg2;}));['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{b.style.background=bg;}));
 b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();f();});return b;};
-function addTrBtn(){for(const [k,ids] of [['poiname',[['trIcoN','🌐',trToEng]]],['transliteration',[['trIcoT','🌐',trToThai],['trIcoG','G↗',openGT]]]]){const l=label(k);if(!l)continue;
+function addTrBtn(){for(const [k,ids] of [['poiname',[['trIcoN','🌐',trToEng]]],['transliteration',[['trIcoT','🌐',trToThai],['trIcoG','แปล↗',openGT]]]]){const l=label(k);if(!l)continue;
 for(const [id,t,f] of ids){if(document.getElementById(id)&&l.contains(document.getElementById(id)))continue;const old=document.getElementById(id);if(old)old.remove();
 l.appendChild(id==='trIcoG'?mkIco(id,t,'#1a73e8','#0b3d91','#fff',f):mkIco(id,t,'#e8f0fe','#c6dafc','#111',f));}}}
 const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
